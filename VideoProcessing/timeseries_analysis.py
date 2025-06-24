@@ -28,11 +28,11 @@ def _(pd, re):
 
         return time_points_seconds, eda_values
 
-    def get_prediction_data():
+    def get_prediction_data(participant):
         # text = "frame0171 have Pores [label1]: 175"
         data = [] # Initialization
 
-        with open('prediction.txt', 'r') as file:
+        with open(f'Prediction_data/prediction_{participant}.txt', 'r') as file:
             content = file.read()
 
         # Pattern to match: "frame0171 have Pores [label1]: 175"
@@ -46,10 +46,10 @@ def _(pd, re):
 
         return data
 
-    def process_data():
+    def process_data(participant):
         # Load my data
-        eda_file = 'EDA_R.xlsx'
-        prediction_data = get_prediction_data()
+        eda_file = f'EDA_{participant}.xlsx'
+        prediction_data = get_prediction_data(participant)
         pore_frames, pore_counts = zip(*prediction_data)
         eda_time, eda_values = get_EDA_data(eda_file)
 
@@ -67,7 +67,8 @@ def _(pd, re):
         return spa_df, eda_df
 
     # Call the function
-    spa_df, eda_df = process_data()
+    participant = 'D4'
+    spa_df, eda_df = process_data(participant)
     return eda_df, spa_df
 
 
