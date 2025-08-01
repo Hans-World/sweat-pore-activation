@@ -15,7 +15,8 @@ def extract_frames(input_video, output_dir):
     return
 
 # Define paths based on the given directory structure
-input_video = './videos/inputVideos/hand.mp4'
+#input_video = './videos/inputVideos/R.mp4'
+input_video = './videos/inputVideos/D4.mp4'
 output_frames = './frames/videoToframes'
 
 # Extract frames

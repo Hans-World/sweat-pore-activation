@@ -12,7 +12,7 @@ def _():
     import numpy as np
     import re, os
     import matplotlib.pyplot as plt
-    return mo, pd, plt, re
+    return mo, np, pd, plt, re
 
 
 @app.cell(hide_code=True)
@@ -67,7 +67,7 @@ def _(pd, re):
         return spa_df, eda_df
 
     # Call the function
-    participant = 'R'
+    participant = 'D'
     spa_df, eda_df = process_data(participant)
     return eda_df, spa_df
 
@@ -152,8 +152,20 @@ def _(eda_df, spa_df):
     eda_df['z-score_eda_value'] = (eda_df['eda_value'] - eda_df['eda_value'].mean())/eda_df['eda_value'].std()
     eda_df['z-score normalization'] = (eda_df['z-score_eda_value'] - eda_df['z-score_eda_value'].min())/(eda_df['z-score_eda_value'].max() - eda_df['z-score_eda_value'].min())
 
+
+
     spa_df['z-score_pore_count'] = (spa_df['pore_count'] - spa_df['pore_count'].mean())/spa_df['pore_count'].std()
     spa_df['z-score normalization'] = (spa_df['z-score_pore_count'] - spa_df['z-score_pore_count'].min())/(spa_df['z-score_pore_count'].max() - spa_df['z-score_pore_count'].min())
+
+
+    global_min = min(spa_df['z-score_pore_count'].min(), eda_df['z-score_eda_value'].min())
+    global_max = max(spa_df['z-score_pore_count'].max(),eda_df['z-score_eda_value'].max())
+    global_diff = global_max - global_min
+
+    eda_df['normalization'] = (eda_df['z-score_eda_value'] - global_min)/global_diff
+    spa_df['normalization'] = (spa_df['z-score_pore_count'] - global_min)/global_diff
+    eda_df['normalization'] = eda_df['normalization'] - eda_df['normalization'].mean()
+    spa_df['normalization'] = spa_df['normalization'] - spa_df['normalization'].mean()
 
     # Scale spa_df frames to match eda_df time range
     spa_time_max = spa_df['frame'].max()
@@ -221,13 +233,129 @@ def _(eda_df, eda_window, plt, spa_df, spa_window):
 
 
     plt.show()
-    return
+    return eda_smoothed_df, spa_smoothed_df
 
 
 @app.cell
 def _(eda_df, spa_df):
     eda_df.to_csv('eda_data.csv', index=False)
     spa_df.to_csv('spa_data.csv', index=False)
+    return
+
+
+@app.cell
+def _(eda_smoothed_df, plt, spa_smoothed_df):
+    from scipy.signal import find_peaks
+
+    # Create subplots side by side 
+    fig_peaks, (ax1_peaks, ax2_peaks) = plt.subplots(1, 2, figsize=(15, 6))
+
+    # SPA analysis 
+    spa_x = spa_smoothed_df['z-score normalization']
+    spa_peaks, _ = find_peaks(spa_x, prominence=0.18)
+
+    # Find valleys (peaks of inverted signal)
+    spa_valleys, _ = find_peaks(-spa_x, prominence=0.18)
+
+    # Plot SPA data 
+    ax1_peaks.plot(spa_x, label='SPA Signal', color='blue')
+    ax1_peaks.plot(spa_peaks, spa_x[spa_peaks], "x", color='red', markersize=8, label=f'Peaks ({len(spa_peaks)})')
+    ax1_peaks.plot(spa_valleys, spa_x[spa_valleys], "v", color='green', markersize=8, label=f'Valleys ({len(spa_valleys)})')
+    ax1_peaks.set_title('SPA Analysis')
+    ax1_peaks.set_xlabel('Index')
+    ax1_peaks.set_ylabel('Z-score Normalization')
+    ax1_peaks.legend()
+    ax1_peaks.grid(True, alpha=0.3)
+
+    # ----------------------------------------------------- #
+
+    # EDA analysis
+    eda_x = eda_smoothed_df['z-score normalization']
+
+    # Find peaks
+    eda_peaks, _ = find_peaks(eda_x, prominence=0.18)
+
+    # Find valleys (peaks of inverted signal)
+    eda_valleys, _ = find_peaks(-eda_x, prominence=0.18)
+
+    # Plot EDA data
+    ax2_peaks.plot(eda_x, label='EDA Signal', color='blue')
+    ax2_peaks.plot(eda_peaks, eda_x[eda_peaks], "x", color='red', markersize=8, label=f'Peaks ({len(eda_peaks)})')
+    ax2_peaks.plot(eda_valleys, eda_x[eda_valleys], "v", color='green', markersize=8, label=f'Valleys ({len(eda_valleys)})')
+    ax2_peaks.set_title('EDA Analysis')
+    ax2_peaks.set_xlabel('Index')
+    ax2_peaks.set_ylabel('Z-score Normalization')
+    ax2_peaks.legend()
+    ax2_peaks.grid(True, alpha=0.3)
+
+
+    plt.tight_layout()
+    plt.show()
+    return
+
+
+@app.cell
+def _(pd):
+    # Data Comparison
+    data = {
+        'participant': ['R', 'R2', 'D', 'D2', 'D3', 'D4'],
+        'spa_peaks': [7, 7, 7, 7, 11, 5],
+        'spa_valleys': [7, 7, 7, 7, 11, 4],
+        'eda_peaks': [7, 7, 11, 7, 10, 5],
+        'eda_valleys': [9, 7, 12, 9, 12, 6]
+    }
+    df = pd.DataFrame(data)
+    print(df)
+    return (df,)
+
+
+@app.cell
+def _(df, np, plt):
+    # create two plots 
+    fig_comparison, (ax1_comparison, ax2_comparison) = plt.subplots(1, 2, figsize=(15, 6))
+
+
+    # Get the peaks correlation
+    peaks_corr = df['spa_peaks'].corr(df['eda_peaks'])
+
+    # Graph 1: SPA Peaks vs EDA Peaks
+    ax1_comparison.scatter(df['spa_peaks'], df['eda_peaks'], s=100, alpha=0.7, color='red')
+
+    # Add correlation line for peaks
+    z1 = np.polyfit(df['spa_peaks'], df['eda_peaks'], 1)
+    p1 = np.poly1d(z1)
+    ax1_comparison.plot(df['spa_peaks'], p1(df['spa_peaks']), "b--", alpha=0.8, linewidth=2, label=f'Correlation line')
+
+    ax1_comparison.set_xlabel('SPA Peaks')
+    ax1_comparison.set_ylabel('EDA Peaks')
+    ax1_comparison.set_title(f'SPA Peaks vs EDA Peaks (r = {peaks_corr:.3f})')
+    ax1_comparison.grid(True, alpha=0.3)
+
+
+    # Get the valleys correlation
+    valleys_corr = df['spa_valleys'].corr(df['eda_valleys'])
+
+    # Graph 2: SPA Valleys vs EDA Valleys
+    ax2_comparison.scatter(df['spa_valleys'], df['eda_valleys'], s=100, alpha=0.7, color='green')
+
+    # Add correlation line for valleys
+    z2 = np.polyfit(df['spa_valleys'], df['eda_valleys'], 1)
+    p2 = np.poly1d(z2)
+    ax2_comparison.plot(df['spa_valleys'], p2(df['spa_valleys']), "b--", alpha=0.8, linewidth=2, label=f'Correlation line')
+
+    ax2_comparison.set_xlabel('SPA Valleys')
+    ax2_comparison.set_ylabel('EDA Valleys')
+    ax2_comparison.set_title(f'SPA Valleys vs EDA Valleys (r = {valleys_corr:.3f})')
+    ax2_comparison.grid(True, alpha=0.3)
+
+    # Present graph
+    plt.tight_layout()
+    plt.show()
+    return
+
+
+@app.cell
+def _():
     return
 
 

@@ -42,7 +42,7 @@ def get_prediction_data():
     return data
 
 def compare_pore_eda_timeseries(prediction_data, eda_file):
-    # Extract pore data
+    # Extract pore data - Unzipped a list of tuples (pore_frames, pore_counts)
     pore_frames, pore_counts = zip(*prediction_data)
     
     # Get EDA data
@@ -75,7 +75,6 @@ def compare_pore_eda_timeseries(prediction_data, eda_file):
     
     return
  
-
 if __name__ == "__main__":
     # Check current working directory
     # print("Current directory:", os.getcwd())
