@@ -39,14 +39,17 @@ DeepPoreNet, our best-performing model, implements a four-layer CNN with:
 ![Alt text](./docs/readme_imgs/deepPoreNet.png)
 
 ## Neural Network Training Overview 
-1. **Forward Pass** - The forward pass builds one giant function:
+1. **Forward Pass**:  
+The forward pass builds one giant function:
 <p align="center">ŷ = f(x; W)</p>
 where x = input, W = weights, and ŷ = prediction
 
-2. **Loss Function** - After the forward pass, we compute a **loss** which compares prediction ŷ with ground truth y
+2. **Loss Function**:  
+After the forward pass, we compute a **loss** which compares prediction ŷ with ground truth y
 <p align="center">L = ℒ(ŷ, y)</p>
 
-3. **Back Propagation** - Using the chain rule, we compute gradients of the loss with respect to weights W. 
+3. **Back Propagation**:  
+Using the chain rule, we compute gradients of the loss with respect to weights W. 
 These gradients tell us how to adjust each parameter to reduce error in the next iteration.
 
 DeepPoreNet achieved:
